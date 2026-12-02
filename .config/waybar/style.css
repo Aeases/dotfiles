@@ -1,5 +1,3 @@
-/* Screenshare privacy overrides, rewritten live by ~/.scripts/screenshare-privacy.
-   Must stay at the top: GTK CSS requires @import before any rule. */
 @import "screenshare.css";
 
 /* Everforest Dark Color Pallete */
@@ -35,7 +33,7 @@
 @define-color workspaces-focused @bg-3;
 @define-color mode @cyan;
 @define-color mode-fg @bg;
-@define-color workspaces-focused-fg @fg;
+@define-color workspaces-focused-fg @blue;
 @define-color privacy @orange;
 @define-color pulseaudio @blue;
 @define-color network @bright-green;
@@ -109,7 +107,7 @@ button:hover {
 }
 
 #workspaces button {
-    padding: 0 4px;
+    padding: 0;
     margin: 4 1px;
     background-color: transparent;
     color: @fg;
@@ -123,6 +121,17 @@ button:hover {
     padding-left: 5px;
     padding-right: 5px;
 }
+
+#workspaces button.taskbar-window {
+    margin: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    min-height: 0;
+    min-width: 0;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+}
 #workspaces .taskbar-window image {
     margin-bottom: 2px;
 }
@@ -132,7 +141,12 @@ button:hover {
     background: alpha(@workspaces-focused, 0.9);
 }
 
-#workspaces button.active {
+#workspaces .workspace-label {
+    padding: 0 4px;
+    border-radius: 4px;
+}
+
+#workspaces button.active .workspace-label {
     background-color: @workspaces-focused;
     color: @workspaces-focused-fg;
 }

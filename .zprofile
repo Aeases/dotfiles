@@ -49,18 +49,23 @@ alias dart="dart --disable-analytics"
 #alias fixgpu="sudo cat /sys/kernel/debug/dri/1/amdgpu_gpu_recover"
 alias fixspicetify="sudo chmod a+wr /var/lib/flatpak/app/com.spotify.Client/x86_64/stable/active/files/extra/share/spotify; sudo chmod a+wr /var/lib/flatpak/app/com.spotify.Client/x86_64/stable/active/files/extra/share/spotify"
 alias userctl="systemctl --user"
+
+function fixtdp {
+  /usr/bin/pkexec /usr/bin/ryzenadj --info | grep -E "PPT (LIMIT|VALUE) SLOW" || return
+  if read -q "?Set slow limit back to 33W? [y/N] "; then
+    echo
+    /usr/bin/pkexec /usr/bin/ryzenadj --slow-limit=33000 &&
+      /usr/bin/pkexec /usr/bin/ryzenadj --info | grep -E "PPT (LIMIT|VALUE) SLOW"
+  else
+    echo
+  fi
+}
 alias refreshWaybar="pkill -9 waybar && hyprctl dispatch exec waybar"
 alias d2b='python ~/Dev/Uni/PDI/binaryConversion.py -d2b'
 alias blobs='ssh thermal ls Blobs | awk -F_ '\''/\.shsh2$/ {split($4, v, "-"); print $2, v[1], v[2]}'\'' | sort -k1,1 -k2,2V -k3,3 | awk '\''$1 != d {d = $1; printf "\n%s\n", d} {printf "  %-10s %s\n", $2, $3}'\'''
 
 
 lwhich () { which $1 | xargs dirname | xargs eza --color=always -l | grep $1 }
-if which eza > /dev/null 2>&1; then
-  alias ls="eza --icons=auto"
-fi
-if which bat > /dev/null 2>&1; then
-  alias cat="bat -pp"
-fi
 
 ncd ()
 {

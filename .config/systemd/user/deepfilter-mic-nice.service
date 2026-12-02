@@ -1,11 +1,13 @@
 [Unit]
 Description=High nice priority for DeepFilter's worker threads
+ConditionPathExists=|/usr/lib64/ladspa/libdeep_filter_ladspa.so
+ConditionPathExists=|/usr/lib/ladspa/libdeep_filter_ladspa.so
 BindsTo=deepfilter-mic.service
 After=deepfilter-mic.service
 
 [Service]
 Type=simple
-ExecStart=%h/.scripts/deepfilter-nice
+ExecStart=%h/.local/bin/deepfilter-nice
 Restart=on-failure
 Slice=session.slice
 

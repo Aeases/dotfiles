@@ -1,0 +1,33 @@
+{
+   "providers": {
+      "files": {
+         "preferences": {
+            "excludedIndexingPaths": [
+               "/home/zane/.cache",
+               "/home/zane/.local/share/containers",
+               "/home/zane/.local/share/Steam",
+               "/home/zane/.local/share/umu",
+               "/home/zane/.local/share/cpak",
+               "/home/zane/.local/share/lilipod",
+               "/home/zane/.local/share/go",
+               "/home/zane/.local/share/JetBrains",
+               "/home/zane/.local/share/nvim",
+               "/home/zane/.var",
+               "/home/zane/.pub-cache",
+               "/home/zane/.opam",
+               "/home/zane/.nuget",
+               "/home/zane/.dartServer",
+               "/home/zane/.vscode",
+               "/home/zane/.envs",
+               "/home/zane/.wine-csp",
+               "/home/zane/Bottles",
+               "/home/zane/repos/.toolchains",
+               "/home/zane/.config/Code",
+               "/home/zane/.config/google-chrome",
+               "/home/zane/.config/net.imput.helium",
+               "/home/zane/.config/zen"
+            ]
+         }
+      }
+   }
+}

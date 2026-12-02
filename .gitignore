@@ -20,3 +20,5 @@ __pycache__/
 .config/fcitx5/profile
 
 **/wallpapers/coolguy.jpg
+
+node_modules/

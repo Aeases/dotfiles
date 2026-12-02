@@ -17,7 +17,7 @@ notify_pause() {
 }
 
 write_css() {
-	printf '/* Toggled by ~/.scripts/screenshare-privacy. Empty = nothing hidden. */\n%s\n' "$1" >"$WAYBAR_CSS"
+	printf '/* Toggled by ~/.local/bin/screenshare-privacy. Empty = nothing hidden. */\n%s\n' "$1" >"$WAYBAR_CSS"
 }
 
 case "${1:-}" in

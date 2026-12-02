@@ -136,4 +136,6 @@ vim.api.nvim_create_autocmd('BufWinEnter', {
   end,
 })
 
+-- kitty sends Alt+d for Ctrl+Delete; unmapped it would act as <Esc>d
+vim.keymap.set('i', '<M-d>', '<C-o>dw', { desc = 'Delete next word' })
 -- vim: ts=2 sts=2 sw=2 et

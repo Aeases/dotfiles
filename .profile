@@ -23,7 +23,7 @@ export ELECTRON_OZONE_PLATFORM_HINT=auto
 export HOMEBREW_NO_ANALYTICS=1
 export NVM_DIR="$HOME/.local/share/nvm"
 export BUN_INSTALL="$HOME/.bun"
-export VICINAE_OVERRIDES="$HOME/.config/vicinae/gpu-launch.jsonc"
+export VICINAE_OVERRIDES="$HOME/.config/vicinae/gpu-launch.jsonc:$HOME/.config/vicinae/file-index.jsonc"
 
 prepend_path "$HOME/.local/bin"
 prepend_path "$HOME/.npm-global/bin"

@@ -1,0 +1,81 @@
+#!/home/zane/.envs/ml/bin/python -I
+"""Live learned white balance for ios-camera.
+
+Reads raw RGB24 frames on stdin, writes white-balanced RGB24 frames on stdout.
+Model: Afifi & Brown, "Deep White-Balance Editing", CVPR 2020 (CC BY-NC-SA 4.0),
+from ~/repos/Deep_White_Balance. A few times a second the AWB net runs on a
+small copy of the frame; the paper's 11-term colour mapping is fitted between
+input and output, smoothed over time, and applied to every full frame on GPU.
+
+usage: ios-camera-awb WIDTH HEIGHT   (env: AWB_STRENGTH 0..1, AWB_EVERY frames)
+"""
+import os
+import sys
+
+import torch
+
+REPO = os.path.expanduser("~/repos/Deep_White_Balance/PyTorch")
+sys.path.insert(0, REPO)
+from arch import deep_wb_single_task  # noqa: E402
+
+W, H = int(sys.argv[1]), int(sys.argv[2])
+STRENGTH = float(os.environ.get("AWB_STRENGTH", "1.0"))  # 1 = full correction, 0 = off
+EVERY = int(os.environ.get("AWB_EVERY", "5"))  # run the net every N frames (~6/s at 30 fps)
+SMOOTH = 0.2  # weight of each new estimate; lower = slower, steadier changes
+FRAME = W * H * 3
+
+dev = "cuda" if torch.cuda.is_available() else "cpu"
+net = deep_wb_single_task.deepWBnet().to(dev).eval()
+net.load_state_dict(torch.load(f"{REPO}/models/net_awb.pth", map_location=dev, weights_only=True))
+
+SW = 320
+SH = max(16, round(H * SW / W) // 16 * 16)
+
+
+def kernel(x):  # (N,3) -> (N,11): the paper's polynomial terms
+    r, g, b = x[:, 0], x[:, 1], x[:, 2]
+    return torch.stack([r, g, b, r * g, r * b, g * b, r * r, g * g, b * b, r * g * b, torch.ones_like(r)], 1)
+
+
+IDENTITY = torch.zeros(11, 3, device=dev)
+IDENTITY[0, 0] = IDENTITY[1, 1] = IDENTITY[2, 2] = 1
+
+
+@torch.no_grad()
+def estimate(x):  # x: (H,W,3) float 0..1 on dev -> 11x3 mapping
+    small = torch.nn.functional.interpolate(x.permute(2, 0, 1)[None], (SH, SW), mode="area")
+    out = net(small).clamp(0, 1)
+    a = kernel(small[0].permute(1, 2, 0).reshape(-1, 3))
+    b = out[0].permute(1, 2, 0).reshape(-1, 3)
+    return torch.linalg.lstsq(a, b).solution
+
+
+def main():
+    inp, outp = sys.stdin.buffer, sys.stdout.buffer
+    m = None
+    n = 0
+    buf = bytearray(FRAME)
+    view = memoryview(buf)
+    while True:
+        got = 0
+        while got < FRAME:
+            k = inp.readinto(view[got:])
+            if not k:
+                return
+            got += k
+        with torch.no_grad():
+            x = torch.frombuffer(buf, dtype=torch.uint8).to(dev, non_blocking=True)
+            x = x.view(H, W, 3).float().div_(255)
+            if n % EVERY == 0:
+                est = STRENGTH * estimate(x) + (1 - STRENGTH) * IDENTITY
+                m = est if m is None else m.lerp(est, SMOOTH)
+            n += 1
+            y = (kernel(x.view(-1, 3)) @ m).clamp_(0, 1).mul_(255).round_().byte()
+            outp.write(y.cpu().numpy().tobytes())
+            outp.flush()
+
+
+try:
+    main()
+except (BrokenPipeError, KeyboardInterrupt):
+    pass

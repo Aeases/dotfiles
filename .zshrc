@@ -4,7 +4,7 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
-eval "$(dircolors -b)"
+(( $+commands[dircolors] )) && eval "$(dircolors -b)"
 HISTFILE=${ZDOTDIR:-$HOME}/.zsh_history # Persist history
 HISTSIZE=1000000
 SAVEHIST=1000000
@@ -13,15 +13,29 @@ setopt SHARE_HISTORY
 setopt HIST_IGNORE_SPACE # commands starting with a space stay out of history
 unsetopt correct_all BEEP # no. more. AUTOCORRECT
 
+# Plugins manager
+ZINIT_HOME="${HOME}/.config/zinit/zinit.git"
+[ ! -d $ZINIT_HOME ] && mkdir -p "$(dirname $ZINIT_HOME)"
+[ ! -d $ZINIT_HOME/.git ] && git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
+source "${ZINIT_HOME}/zinit.zsh"
+
+# zsh-completions is only completion files, so it goes on fpath, before compinit
+zinit light zsh-users/zsh-completions
+
 # DIV: > Compinit Setup <
 autoload -Uz compinit
 zstyle ':completion:*' menu select # Tab goes into the list of options.
 zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS} # Color-coded completions
 zmodload zsh/complist
 
-# EXTENDED_GLOB is needed for the (#qN.mh+24) compinit cache check further down.
-setopt EXTENDED_GLOB
-setopt NO_CLOBBER APPEND_CREATE # > refuses to overwrite existing files (use >| to force); >> still creates
+compinit
+_comp_options+=(globdots) # Ensure hidden files are listed in completions
+
+# Terminal shells only
+if [[ -t 0 || -t 1 ]]; then
+  setopt NO_CLOBBER APPEND_CREATE
+fi
+
 zle_highlight=('paste:none') # Disable highlighting pasted text
 
 # DIV: >>> MY CUSTOM KEYBINDS <<<
@@ -31,7 +45,11 @@ bindkey '^[a' autosuggest-accept
 
 # Edit line in vim buffer. Bound in zvm_after_init because zsh-vi-mode rebinds ^e to end-of-line when it loads.
 autoload -U edit-command-line; zle -N edit-command-line
-zvm_after_init() { bindkey '^e' edit-command-line }
+zvm_after_init() {
+  bindkey '^e' edit-command-line
+  bindkey -M viins '^[d' kill-word # kitty sends Alt+d for Ctrl+Delete
+  bindkey -M vicmd '^[d' kill-word
+}
 
 # Use vim keybinds to select stuff in the autocomplete menu
 bindkey -M menuselect 'h' vi-backward-char
@@ -50,14 +68,13 @@ function yazicd() {
 }
 bindkey -s '^[o' 'yazicd\n' 
 
-# source zprofile for non-login
-[[ -o login ]] || source "${HOME}/.zprofile"
+# Conditionals
+(( $+commands[eza] )) && alias ls="eza --icons=auto"
+(( $+commands[bat] )) && alias cat="bat -pp"
+(( $+commands[mise] )) && eval "$(mise activate zsh)"
 
-# Plugins manager
-ZINIT_HOME="${HOME}/.config/zinit/zinit.git"
-[ ! -d $ZINIT_HOME ] && mkdir -p "$(dirname $ZINIT_HOME)"
-[ ! -d $ZINIT_HOME/.git ] && git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
-source "${ZINIT_HOME}/zinit.zsh"
+# source zprofile for non-login
+[[ -o login ]] || [[ ! -r "${HOME}/.zprofile" ]] || source "${HOME}/.zprofile"
 
 # DIV: ZINIT STUFF
 
@@ -66,7 +83,6 @@ zinit ice depth"1" # git clone depth
 zinit light romkatv/powerlevel10k
 zinit light jeffreytse/zsh-vi-mode
 zinit load zdharma-continuum/history-search-multi-word
-zinit light zsh-users/zsh-completions
 zinit light hlissner/zsh-autopair
 zinit light zsh-users/zsh-autosuggestions
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
@@ -74,20 +90,13 @@ ZSH_AUTOSUGGEST_HISTORY_IGNORE="cd *|ls *|zd *|xdg-open *|nautilus *|open *"
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=8,underline"
 zinit light zdharma-continuum/fast-syntax-highlighting
 
-if [[ -n "${HOME}/.zcompdump"(#qN.mh+24) ]]; then
-  compinit && touch "${HOME}/.zcompdump"
-else
-  compinit -C
-fi
-_comp_options+=(globdots)
 
 prepend_path "$HOME/bin"
 prepend_path "$HOME/.local/bin"
-append_path "$HOME/.scripts"
 append_path "$HOME/.toolscripts"
 
 source "${HOME}/.scriptsyFripsy.bash"
-source "${HOME}/.apikeys"
+[[ -r "${HOME}/.apikeys" ]] && source "${HOME}/.apikeys"
 
 # OS specific scripts
 if [ Linux = `uname` ]; then
@@ -100,7 +109,7 @@ fi
 
 
 
-eval "$(zoxide init zsh --cmd zd)"
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh --cmd zd)"
 
 append_path "$HOME/.spicetify"
 
@@ -129,36 +138,7 @@ esac
 [[ ! -r "$HOME/.opam/opam-init/init.zsh" ]] || source "$HOME/.opam/opam-init/init.zsh" > /dev/null 2> /dev/null
 # END opam configuration
 
-# >>> fnm initialize (lazy-loaded: real init deferred until first node/npm/npx/corepack/fnm call, saves ~28ms/shell) >>>
-# node/npm/npx also exist as system binaries, so each must be wrapped individually rather than
-# relying on a missing-command fallback, or you'd silently run the wrong (system) version.
-_fnm_lazy_load() {
-  unfunction node npm npx corepack fnm 2>/dev/null
-  eval "$(fnm env --use-on-cd --shell zsh)"
-}
-for _fnm_cmd in node npm npx corepack fnm; do
-  eval "${_fnm_cmd}() { _fnm_lazy_load; command ${_fnm_cmd} \"\$@\" }"
-done
-unset _fnm_cmd
-# <<< fnm initialize <<<
 
-# >>> conda initialize (lazy-loaded: real init deferred until first `conda` call, saves ~500ms/shell) >>>
-conda() {
-    unfunction conda
-    __conda_setup="$('/home/zane/miniconda3/bin/conda' 'shell.zsh' 'hook' 2> /dev/null)"
-    if [ $? -eq 0 ]; then
-        eval "$__conda_setup"
-    else
-        if [ -f "/home/zane/miniconda3/etc/profile.d/conda.sh" ]; then
-            . "/home/zane/miniconda3/etc/profile.d/conda.sh"
-        else
-            export PATH="/home/zane/miniconda3/bin:$PATH"
-        fi
-    fi
-    unset __conda_setup
-    conda "$@"
-}
-# <<< conda initialize <<<
 
 # Pins prompt to bottom of screen if kitty launched with env KITTY_SCRATCHPAD
 if [[ -n $KITTY_SCRATCHPAD ]]; then

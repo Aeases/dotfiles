@@ -1,0 +1,17 @@
+#!/bin/sh
+# Toggle Apple VendorID spoofing in BlueZ (for LibrePods). Run as root: on|off
+set -eu
+conf=/etc/bluetooth/main.conf
+case "${1:-on}" in
+  on)
+    if grep -qE '^DeviceID *=' "$conf"; then
+      sed -i -E 's/^DeviceID *=.*/DeviceID = bluetooth:004C:0000:0000/' "$conf"
+    else
+      cp -n "$conf" "$conf.pre-librepods"
+      sed -i -E '0,/^\[General\]/s//[General]\nDeviceID = bluetooth:004C:0000:0000/' "$conf"
+    fi ;;
+  off) sed -i -E '/^DeviceID = bluetooth:004C:0000:0000$/d' "$conf" ;;
+  *) echo "usage: $0 on|off" >&2; exit 2 ;;
+esac
+grep -n -A3 '^\[General\]' "$conf"
+systemctl restart bluetooth

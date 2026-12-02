@@ -1,0 +1,18 @@
+[tools]
+neovim = "latest"
+tree-sitter = "latest"
+go = "latest"
+ripgrep = "latest"
+fd = "latest"
+lazygit = "latest"
+fzf = "latest"
+glow = "latest"
+zoxide = "latest"
+eza = "latest"
+bat = "latest"
+node = "lts"
+pnpm = "latest"
+tinytex = "latest"
+
+[settings]
+idiomatic_version_file_enable_tools = ["node"]

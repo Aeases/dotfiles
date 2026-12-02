@@ -1,5 +1,7 @@
 [Unit]
 Description=DeepFilterNet mic noise suppression (own PipeWire process)
+ConditionPathExists=|/usr/lib64/ladspa/libdeep_filter_ladspa.so
+ConditionPathExists=|/usr/lib/ladspa/libdeep_filter_ladspa.so
 After=pipewire.service pipewire-session-manager.service
 BindsTo=pipewire.service
 # Always restart, however often it crashes.

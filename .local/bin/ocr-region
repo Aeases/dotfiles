@@ -10,7 +10,7 @@ hyprctl eval 'screenshot_privacy_lift()' >/dev/null 2>&1
 grim -g "$geom" "$img" # if this fails, both OCR engines fail on the empty file below
 
 engine=RapidOCR
-text=$(~/.envs/ml/bin/python -I ~/.scripts/lib/rapidocr_stdin.py <"$img" 2>/dev/null) ||
+text=$(~/.envs/ml/bin/python -I ~/.local/lib/scripts/rapidocr_stdin.py <"$img" 2>/dev/null) ||
 	{ engine=tesseract; text=$(tesseract "$img" stdout -l "${OCR_LANG:-eng}" 2>/dev/null | tr -d '\f'); } ||
 	{ notify-send -a OCR "OCR failed"; exit 1; }
 

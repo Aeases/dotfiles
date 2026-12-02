@@ -91,11 +91,6 @@ local function fit_column(col)
 		hl.workspace_rule({
 			workspace = workspace,
 			gaps_out = { top = 0, right = 0, bottom = 0, left = left },
-			-- Lives here rather than with the other on_created_empty rules below: rules
-			-- sharing a selector merge, so retiring the previous one above used to take
-			-- the launch command with it the first time a layer or monitor event
-			-- recomputed the geometry, and nothing re-added it for the rest of the session.
-			on_created_empty = col.launch,
 		}),
 
 		hl.window_rule({
@@ -117,8 +112,7 @@ local function fit_column(col)
 	-- against the raw monitor, which ignores workspace gaps entirely -- measured, it
 	-- covers the whole 2580x1080 -- so it deliberately gets no rule and stays fullscreen.
 	--
-	-- Carries gaps_out only -- on_created_empty stays on the base rule above, and the two
-	-- selectors differ, so they do not merge.
+	-- Carries gaps_out only.
 	if expanded_left then
 		col.rules[#col.rules + 1] = hl.workspace_rule({
 			workspace = string.format("s[1] n[s:%s] f[1]", workspace),
@@ -148,6 +142,11 @@ local function fit_columns()
 	for _, col in ipairs(columns) do
 		fit_column(col)
 	end
+end
+
+local special = require("special")
+for _, col in ipairs(columns) do
+	special.launch_when_empty(col.name, col.launch)
 end
 
 fit_columns()

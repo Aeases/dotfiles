@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""rdmenu: a resumable dmenu on vicinae.
+
+Like `vicinae dmenu`, but the prompt is an ordinary vicinae extension view
+(~/.local/share/vicinae-rdmenu, installed as @local/resumable-dmenu), so hiding
+the window (Super+W) or leaving it (Escape) doesn't end it: open vicinae
+again (after Escape: "Resumable Prompt" in the search) and it's still there
+with what you'd typed. The Cancel action (Ctrl+Shift+Backspace) cancels.
+
+Several calls can wait at once: they share the one view, a box each, and Tab
+(or Ctrl+N / Ctrl+P) moves between them; Submit answers the one you're in.
+
+    rdmenu [options] [< items]
+
+With items on stdin (one per line) it's a list (a dropdown while other calls
+are waiting too): Enter picks the highlighted
+item, or the typed text when it matches none (Shift+Enter: the typed text
+regardless). With no items it's a text box (multi-line unless -l), submitted
+with the form's submit shortcut.
+
+Prints the answer and exits 0; exits 1 if cancelled.
+
+Options:
+  -n, --navigation-title T   title shown in vicinae's bar
+  -d, --description TEXT     text shown in full above the box (or beside the list)
+  -p, --placeholder TEXT     placeholder in the box / search bar
+  -i, --initial TEXT         text to start with (a saved draft wins)
+  -l, --line                 single-line text box
+  -k, --key KEY              key the draft is kept under (default: title + description)
+      --form                 don't read items from stdin
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import signal
+import stat
+import subprocess
+import sys
+import time
+import uuid
+
+ENTRYPOINT = "@local/resumable-dmenu:prompt"
+DIR = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "rdmenu")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(prog="rdmenu", add_help=True)
+    ap.add_argument("-n", "--navigation-title", default="")
+    ap.add_argument("-d", "--description", default="")
+    ap.add_argument("-p", "--placeholder", default="")
+    ap.add_argument("-i", "--initial", default="")
+    ap.add_argument("-l", "--line", action="store_true")
+    ap.add_argument("-k", "--key", default="")
+    ap.add_argument("--form", action="store_true")
+    a = ap.parse_args()
+
+    items: list[str] = []
+    if not a.form:
+        mode = os.fstat(0).st_mode
+        if stat.S_ISFIFO(mode) or stat.S_ISREG(mode):
+            items = [line for line in sys.stdin.read().splitlines() if line.strip()]
+
+    os.makedirs(DIR, exist_ok=True)
+    rid = uuid.uuid4().hex
+    req_file = os.path.join(DIR, f"{rid}.req.json")
+    res_file = os.path.join(DIR, f"{rid}.res.json")
+    alive = os.path.join(DIR, "view.alive")
+    key = a.key or hashlib.sha1(f"{a.navigation_title}\0{a.description}".encode()).hexdigest()[:16]
+
+    def cleanup(*_):
+        for f in (res_file, req_file):
+            try:
+                os.remove(f)
+            except FileNotFoundError:
+                pass
+
+    def bail(*_):
+        cleanup()
+        sys.exit(1)
+
+    signal.signal(signal.SIGINT, bail)
+    signal.signal(signal.SIGTERM, bail)
+    signal.signal(signal.SIGHUP, bail)
+
+    with open(req_file + ".tmp", "w") as f:
+        json.dump({
+            "id": rid,
+            "pid": os.getpid(),
+            "created": time.time(),
+            "key": key,
+            "title": a.navigation_title,
+            "description": a.description,
+            "placeholder": a.placeholder,
+            "items": items,
+            "multiline": not a.line,
+            "initial": a.initial,
+        }, f)
+    os.replace(req_file + ".tmp", req_file)
+    # If the view's already up (other calls waiting), it picks this one up
+    # itself: just show the window. Otherwise it's launched into an
+    # already-open window, so it's pushed like a command opened from the
+    # search (launched with the window closed, vicinae drops the view as soon
+    # as the window is hidden).
+    quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    try:
+        view_up = time.time() - os.path.getmtime(alive) < 2.0
+    except FileNotFoundError:
+        view_up = False
+    subprocess.run(["vicinae", "open"], **quiet)
+    if not view_up:
+        time.sleep(0.3)
+        subprocess.run(["vicinae", "cmd", "launch", ENTRYPOINT], **quiet)
+
+    try:
+        while not os.path.exists(res_file):
+            time.sleep(0.1)
+        with open(res_file) as f:
+            res = json.load(f)
+    finally:
+        cleanup()
+
+    if not res.get("ok"):
+        return 1
+    sys.stdout.write(res.get("text", "") + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

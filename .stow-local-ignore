@@ -1,0 +1,25 @@
+# stow's defaults
+RCS
+.+,v
+CVS
+\.\#.+
+\.cvsignore
+\.svn
+_darcs
+\.hg
+\.git
+\.gitignore
+\.gitmodules
+__pycache__
+.+~
+\#.*\#
+^/README.*
+^/LICENSE.*
+^/COPYING
+
+# new
+^/dotfiles-setup
+\.gitattributes
+^/\.git-crypt
+^/\.mySettingsBckUp
+^/\.config/Code/extensions\.txt

@@ -197,6 +197,9 @@ local function contains(window, pos)
 	return pos.x >= at.x and pos.x < at.x + size.x and pos.y >= at.y and pos.y < at.y + size.y
 end
 
+-- Bars and their panels (plus noctalia-bar-*). Not noctalia-panel-click-shield: it covers the whole output.
+local BARS = { waybar = true, ["noctalia-panel"] = true, ["noctalia-attached-panel"] = true }
+
 ---Dismiss the visible special workspace when a press lands outside its windows.
 ---Except for when it's a click on layer surface
 function M.dismiss_on_outside_click()
@@ -215,8 +218,9 @@ function M.dismiss_on_outside_click()
 		return
 	end
 
-	for _, l in ipairs(hl.get_layers({ namespace = "waybar" }) or {}) do
-		if pos.x >= l.x and pos.x < l.x + l.w and pos.y >= l.y and pos.y < l.y + l.h then
+	for _, l in ipairs(hl.get_layers() or {}) do
+		local ns = l.namespace or ""
+		if (BARS[ns] or ns:find("^noctalia%-bar%-")) and pos.x >= l.x and pos.x < l.x + l.w and pos.y >= l.y and pos.y < l.y + l.h then
 			return
 		end
 	end
@@ -228,6 +232,18 @@ function M.dismiss_on_outside_click()
 	end
 
 	dismiss(shown)
+end
+
+local launch_cmds = {}
+hl.on("workspace.created", function(ws)
+	local cmd = launch_cmds[ws.addressable_name]
+	if cmd and ws.is_empty then
+		hl.exec_cmd(cmd, { workspace = ws.addressable_name .. " silent" })
+	end
+end)
+
+function M.launch_when_empty(name, cmd)
+	launch_cmds["special:" .. name] = cmd
 end
 
 return M

@@ -1,5 +1,6 @@
 [Unit]
 Description=netmuxd network-only iOS muxer (Wi-Fi iPhone access next to system usbmuxd)
+ConditionPathExists=/usr/bin/netmuxd
 
 [Service]
 ExecStartPre=-/usr/bin/rm -f %t/netmuxd.sock

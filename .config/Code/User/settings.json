@@ -16,7 +16,7 @@
     { "before": ["leader", "s"], "commands": [":split"] },
 
     { "before": ["j"], "after": ["g", "j"] },
-    { "before": ["k"], "after": ["g", "k"] }
+    { "before": ["k"], "after": ["g", "k"] },
 
     // panes
     {
@@ -174,7 +174,6 @@
 "mssql.autoDisableNonTSqlLanguageService": true,
 "workbench.colorTheme": "Flexoki",
 "workbench.experimental.modernUI": false,
-"dart.flutterSdkPath": "/home/zane/fvm/versions/3.24.5",
 "claudeCode.preferredLocation": "panel",
 "workbench.startupEditor": "none",
 "workbench.secondarySideBar.defaultVisibility": "hidden",

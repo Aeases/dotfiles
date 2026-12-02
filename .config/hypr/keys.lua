@@ -23,7 +23,7 @@ hl.bind(
 -- Actually shutdown
 hl.bind(
 	"SUPER + SHIFT + M",
-	hl.dsp.exec_cmd("/home/zane/.scripts/lib/prompt.sh 'Are you sure you want to quit' && uwsm stop")
+	hl.dsp.exec_cmd("$HOME/.local/lib/scripts/prompt.sh 'Are you sure you want to quit' && uwsm stop")
 )
 
 -- fullscreen (hide other windows)
@@ -50,18 +50,18 @@ hl.bind("SUPER + ALT + F", function()
 	end
 end)
 hl.bind("SUPER + ALT + SHIFT + F", hl.dsp.window.fullscreen_state({ internal = 3, client = 2, action = "toggle" }))
-hl.bind("SUPER + ALT + C", hl.dsp.exec_cmd("/home/zane/.scripts/camera.sh"))
-hl.bind("SUPER + ALT + P", hl.dsp.exec_cmd("/home/zane/.scripts/audio_sink.py"))
+hl.bind("SUPER + ALT + C", hl.dsp.exec_cmd("$HOME/.local/bin/camera"))
+hl.bind("SUPER + ALT + P", hl.dsp.exec_cmd("$HOME/.local/bin/audio-sink"))
 
 -- Wifi Manager
-hl.bind("SUPER + ALT + W", hl.dsp.exec_cmd("/home/zane/.scripts/networkmanager_dmenu"))
+hl.bind("SUPER + ALT + W", hl.dsp.exec_cmd("$HOME/.local/bin/networkmanager_dmenu"))
 
-hl.bind("SUPER + ALT + H", hl.dsp.exec_cmd("/home/zane/.scripts/monitor-menu"))
+hl.bind("SUPER + ALT + H", hl.dsp.exec_cmd("$HOME/.local/bin/monitor-menu"))
 
 local function toggle_pip()
 	local pip
 	for _, w in ipairs(hl.get_windows()) do
-		if w.title == "Picture-in-Picture" then
+		if (w.title or ""):lower() == "picture-in-picture" then
 			pip = w
 			break
 		end
@@ -75,14 +75,20 @@ local function toggle_pip()
 		local target = prev and prev.workspace and not prev.workspace.name:match("^special:") and prev.workspace
 			or hl.get_active_workspace()
 		hl.dispatch(hl.dsp.window.move({ window = pip, workspace = target.id, follow = false }))
-		hl.dispatch(hl.dsp.window.pin({ window = pip, action = "set" }))
+		hl.dispatch(hl.dsp.window.pin({ window = pip, action = "enable" }))
 	else
 		-- a pinned window lives on every workspace, so unpin before moving it
-		hl.dispatch(hl.dsp.window.pin({ window = pip, action = "unset" }))
+		hl.dispatch(hl.dsp.window.pin({ window = pip, action = "disable" }))
 		hl.dispatch(hl.dsp.window.move({ window = pip, workspace = "special:pip", follow = false }))
 	end
 end
 hl.bind("SUPER + SHIFT + P", toggle_pip)
+
+hl.bind("SUPER + backslash", hl.dsp.global("quickshell:bpip-dock"))
+
+-- Window switcher (noctalia). keyd's overload(nav, tab) sends Tab on release, so it opens then.
+hl.bind("ALT + TAB", hl.dsp.exec_cmd("noctalia msg window-switcher hold"))
+hl.bind("ALT + SHIFT + TAB", hl.dsp.exec_cmd("noctalia msg window-switcher hold reverse"))
 
 -- Keybinds for master
 hl.bind("SUPER + P", hl.dsp.window.pin())
@@ -141,20 +147,10 @@ hl.bind("mouse:272", special.dismiss_on_outside_click, { non_consuming = true })
 -- Screenshot Keybind
 hl.bind("PRINT", function()
 	screenshot_privacy_lift()
-	local mons = hl.get_monitors()
-	table.sort(mons, function(a, b)
-		return a.id < b.id
-	end)
-	for i, m in ipairs(mons) do
-		if m.focused then
-			hl.exec_cmd("flameshot screen -n " .. (i - 1) .. " -e")
-			return
-		end
-	end
-	hl.exec_cmd("flameshot gui")
+	hl.exec_cmd("noctalia msg screenshot-region")
 end)
-hl.bind("SUPER + PRINT", hl.dsp.exec_cmd("/home/zane/.scripts/grimblast copy output --notify"))
-hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("/home/zane/.scripts/ocr-region"))
+hl.bind("SUPER + PRINT", hl.dsp.exec_cmd("$HOME/.local/bin/grimblast copy output --notify"))
+hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("$HOME/.local/bin/ocr-region"))
 
 -- Audio keys
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1.4 @DEFAULT_AUDIO_SINK@ 5%+"))
@@ -167,8 +163,8 @@ hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tru
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 
--- Keybind for just stopping spotify
-hl.bind("SUPER + space", hl.dsp.exec_cmd("playerctl play-pause -p spotify"), { locked = true })
+-- Keybind for just stopping audio
+hl.bind("SUPER + space", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 
 -- Brightness Keys
 hl.bind("xf86monbrightnessup", hl.dsp.exec_cmd("brightnessctl set 10%+"))

@@ -87,8 +87,8 @@ hl.on("hyprland.start", function()
 	-- hl.exec_cmd("linux-wallpaperengine --no-fullscreen-pause --screen-root eDP-1 --screen-root DP-2 2837297807")
 	hl.exec_cmd("psst-polkit-agent")
 	hl.exec_cmd("psst-keyring-prompter")
-	hl.exec_cmd("systemctl --user start hypridle.service") -- single instance; bare `hypridle` can stack up
-	hl.exec_cmd("noctalia") -- lock screen only; hypridle's lock_cmd drives it
+	-- hl.exec_cmd("systemctl --user start hypridle.service") -- single instance; bare `hypridle` can stack up
+	hl.exec_cmd("noctalia")
 	hl.exec_cmd("wl-clip-persist --clipboard regular")
 	-- ^^^ fixes borderline retrded behaviour where clipboard information is deleted when app is closed (for 'security', no other os does this btw)
 	hl.exec_cmd("kdeconnectd")
@@ -96,16 +96,16 @@ hl.on("hyprland.start", function()
 	-- Mute laptop speakers on boot
 	hl.exec_cmd("fcitx5")
 	hl.exec_cmd("keyd-application-mapper -d")
-	hl.exec_cmd("/home/zane/.scripts/screenshare-privacy off") -- a share cut off by reboot/logout never ran its "off"
+	hl.exec_cmd("$HOME/.local/bin/screenshare-privacy off") -- a share cut off by reboot/logout never ran its "off"
 end)
 
+hl.on("window.open", function(w)
+	if (w.title or ""):lower() == "picture-in-picture" then
+		hl.exec_cmd("qs -n -p $HOME/.local/share/headless-pip/browser-pip.qml")
+	end
+end)
 
 -- ############ Others #############
-
--- Start Gnome desktop portal, it's only used for file picker
--- (specified in .config/xdg-desktop-portal/portals.conf)
---
-local wallpaper = "${HOME}/.config/hypr/wallpapers/Final Fantasy VII.gif"
 
 
 -- Clamshell Mode configuration
@@ -124,9 +124,7 @@ hl.config({
 		disable_logs = false,
 		enable_stdout_logs = true,
 	},
-})
 
-hl.config({
 	general = {
 		gaps_in = 2,
 		gaps_out = 8,
@@ -150,7 +148,7 @@ hl.config({
 		special_fallthrough = false,
 		touchpad = {
 			natural_scroll = true,
-			clickfinger_behavior = true,
+			clickfinger_behavior = false,
 			tap_to_click = false,
 			-- tap-to-click = 0,
 			disable_while_typing = true,
@@ -175,12 +173,12 @@ hl.config({
 	},
 
 	scrolling = {
-		fullscreen_on_one_column = true,
+		fullscreen_on_one_column = false,
 		column_width = 0.5,
 		focus_fit_method = 1,
 		follow_focus = true,
 		follow_min_visible = 1.0, -- focus never scrolls
-		-- explicit_column_widths = { 0.25, 0.333, 0.5, 0.667, 0.75, 1.0 },
+		explicit_column_widths = "0.5, 0.667, 0.8, 1.0",
 	},
 
 	decoration = {
@@ -208,19 +206,82 @@ hl.config({
 			color_inactive = "rgba(00000012)",
 		},
 	},
-})
 
-hl.config({
-	render = {
-		new_render_scheduling = false,
-	},
-})
-
-hl.config({
 	master = {
 		new_on_top = true,
 		-- new_status = master
 		mfact = 0.50,
+	},
+
+	dwindle = {
+		-- See https://wiki.hyprland.org/Configuring/Dwindle-Layout/ for more
+		preserve_split = true,
+		-- you probably want this
+		smart_resizing = true,
+	},
+
+	group = {
+		insert_after_current = true,
+		focus_removed_window = true,
+		-- same as general borders, so a grouped window doesn't stand out
+		col = {
+			border_active = "rgba(4385BEee)",
+			border_inactive = "rgba(100F0Fee)",
+			border_locked_active = "rgba(D77757ee)",
+			border_locked_inactive = "rgba(100F0Fee)",
+		},
+		groupbar = {
+			enabled = true,
+			gradients = true,
+			render_titles = true,
+			height = 24,
+			text_offset = 1,
+			gradient_rounding = 8,
+			gradient_rounding_power = 2.0,
+			-- every tab its own pill, not one bar with rounded ends
+			round_only_edges = false,
+			gradient_round_only_edges = false,
+			indicator_height = 0,
+			indicator_gap = 0,
+			keep_upper_gap = true,
+			priority = 1,
+			font_size = 13,
+			font_family = "Adwaita Sans",
+			gaps_in = 4,
+			gaps_out = 6,
+			text_color = "rgba(ECEFF4ff)",
+			text_color_inactive = "rgba(ECEFF499)",
+			col = {
+				active = "rgba(4385BEcc)",
+				inactive = "rgba(1E1D1Dcc)",
+				locked_active = "rgba(D77757cc)",
+				locked_inactive = "rgba(1E1D1Dcc)",
+			},
+			blur = true,
+		},
+	},
+
+	binds = {
+		hide_special_on_workspace_change = true,
+	},
+
+	misc = {
+		-- See https://wiki.hyprland.org/Configuring/Variables/ for more
+		initial_workspace_tracking = 1,
+		middle_click_paste = false,
+		enable_anr_dialog = false, -- dont tell me when apps not responding i can tell
+		render_unfocused_fps = 60, -- browser PiP video (window_rules.lua) is drawn at this rate while hidden
+		font_family = "Minecraft",
+		enable_swallow = true,
+		-- swallow_regex = "kitty|kitty-spawn",
+		-- swallow_regex = "org.gnome.Nautilus",
+		session_lock_xray = true,
+		key_press_enables_dpms = true,
+		mouse_move_enables_dpms = true, -- wake from `noscreen` / idle screen-off on mouse move
+		allow_session_lock_restore = true,
+		background_color = "0x100F0F",
+		disable_hyprland_logo = true,
+		disable_splash_rendering = true,
 	},
 })
 
@@ -230,6 +291,9 @@ hl.curve("emphasizedAccel", { type = "bezier", points = { { 0.03, 0 }, { 0.8, 0.
 hl.curve("easeOutQuint", { type = "bezier", points = { { 0.23, 1 }, { 0.32, 1 } } })
 hl.curve("easeInOutCubic", { type = "bezier", points = { { 0.65, 0.05 }, { 0.36, 1 } } })
 hl.curve("macSmooth", { type = "bezier", points = { { 0.25, 0.1 }, { 0.25, 1 } } })
+-- niri's workspace-switch spring: stiffness 1000, damping-ratio 1.0 (critically damped)
+-- damping = 2 * ratio * sqrt(stiffness * mass)
+hl.curve("niriWorkspace", { type = "spring", mass = 1, stiffness = 1000, damping = 2 * math.sqrt(1000) })
 
 hl.animation({ leaf = "windowsIn", enabled = true, speed = 3, bezier = "default", style = "slide" })
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 2, bezier = "emphasizedDecel", style = "popin 90%" })
@@ -237,7 +301,7 @@ hl.animation({ leaf = "windowsMove", enabled = true, speed = 2, bezier = "emphas
 hl.animation({ leaf = "border", enabled = true, speed = 2, bezier = "default" })
 hl.animation({ leaf = "borderangle", enabled = true, speed = 1, bezier = "emphasizedDecel" })
 hl.animation({ leaf = "fade", enabled = true, speed = 3, bezier = "default" })
-hl.animation({ leaf = "workspaces", enabled = false, speed = 5, bezier = "default" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 5, spring = "niriWorkspace", style = "slidevert" })
 hl.animation({ leaf = "layers", enabled = true, speed = 5, bezier = "default" })
 hl.animation({ leaf = "specialWorkspaceIn", enabled = true, speed = 3, bezier = "easeOutQuint", style = "slide top" })
 hl.animation({
@@ -248,17 +312,6 @@ hl.animation({
 	style = "slide bottom",
 })
 
-hl.config({
-	dwindle = {
-		-- See https://wiki.hyprland.org/Configuring/Dwindle-Layout/ for more
-		preserve_split = true,
-		-- you probably want this
-		smart_resizing = true,
-	},
-})
-
--- TODO:
---
 hl.gesture({
 	fingers = 4,
 	direction = "horizontal",
@@ -292,62 +345,6 @@ hl.config({
 			move_snap_to_grid = false,
 			move_snap_cursor = true,
 		},
-	},
-})
-
-hl.config({
-	group = {
-		insert_after_current = true,
-		focus_removed_window = true,
-		-- col.border_active = "0xffffffff",
-		-- col.border_inactive = "0xffffffff",
-		groupbar = {
-			enabled = true,
-			gradients = 1,
-			render_titles = 1,
-			text_offset = 1,
-			height = 28,
-			gradient_rounding = 16,
-			gradient_rounding_power = 3.0,
-			-- gradient_rounding = 0
-			indicator_height = 0,
-			indicator_gap = 0,
-			keep_upper_gap = true,
-			priority = 1,
-			font_size = 16,
-			font_family = "AdwaitaSans-Regular",
-			gaps_in = 2,
-			gaps_out = 6,
-			text_color = "0xffeceff4",
-			text_color_inactive = "0x44eceff4",
-			-- col.active = "0xa0400f0f",
-			-- col.inactive = "0x40ff00b0",
-			blur = true,
-		},
-	},
-})
-
-hl.config({
-	binds = {
-		hide_special_on_workspace_change = true,
-	},
-
-	misc = {
-		-- See https://wiki.hyprland.org/Configuring/Variables/ for more
-		initial_workspace_tracking = 1,
-		middle_click_paste = false,
-		enable_anr_dialog = false, -- dont tell me when apps not responding i can tell
-		render_unfocused_fps = 5,
-		font_family = "Minecraft",
-		enable_swallow = true,
-		-- swallow_regex = "kitty|kitty-spawn",
-		-- swallow_regex = "org.gnome.Nautilus",
-		session_lock_xray = true,
-		key_press_enables_dpms = true,
-		allow_session_lock_restore = true,
-		background_color = "0x100F0F",
-		disable_hyprland_logo = true,
-		disable_splash_rendering = true,
 	},
 })
 

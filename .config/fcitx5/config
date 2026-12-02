@@ -25,7 +25,7 @@ NextPage=
 ModifierOnlyKeyTimeout=250
 
 [Hotkey/TriggerKeys]
-0=Super+grave
+0=Super+semicolon
 
 [Hotkey/PrevCandidate]
 0=Shift+Tab

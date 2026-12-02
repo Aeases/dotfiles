@@ -1,9 +1,10 @@
 // -*- mode: jsonc -*-
 {
      "layer": "top", // Waybar at top layer
+    "output": ["ipad-1", "!", "*"],
      "height": 30, // Waybar height (to be removed for auto height)
     "spacing": 0, // Spacing is defined in css
-    "reload_style_on_change": true, // lets ~/.scripts/screenshare-privacy hide modules live
+    "reload_style_on_change": true
 
 
 // Choose the order of the modules
@@ -11,9 +12,8 @@
         "hyprland/workspaces",
         "hyprland/submap"
     ],
-    "modules-center": [
-        "hyprland/window"
-    ],
+    // "modules-center": ["hyprland/window"],
+    "modules-center": [],
     "modules-right": [
         "privacy",
         "pulseaudio",
@@ -89,6 +89,7 @@
         // "icon-size": 21,
         "spacing": 10,
         "show-passive-items": false,
+        "ignore-list": ["wayscriber"],
         "icons": {
             "TelegramDesktop": "$HOME/.local/share/icons/hicolor/16x16/telegram.png"
         }
@@ -161,7 +162,7 @@
         "on-click": "switcherooctl list | notify-send 'GPUs' \"$(switcherooctl list)\""
     },
     "privacy": {
-        "on-click": "/home/zane/.scripts/screenshare-reveal",
+        "on-click": "~/.local/bin/screenshare-reveal",
         "icon-size": 15,
         "transition-duration": 150,
         "modules": [

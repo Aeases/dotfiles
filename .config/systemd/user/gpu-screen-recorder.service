@@ -1,5 +1,7 @@
 [Unit]
 Description=GPU Screen recorder on launch
+ConditionPathExists=|/var/lib/flatpak/app/com.dec05eba.gpu_screen_recorder
+ConditionPathExists=|%h/.local/share/flatpak/app/com.dec05eba.gpu_screen_recorder
 PartOf=graphical-session.target
 After=graphical-session.target
 

@@ -1,0 +1,39 @@
+#!/bin/sh
+# Feed the DroidCam iOS stream into a temporary "iOS Camera" v4l2 device.
+# The device exists only while this runs.
+#   ios-camera [--awb] [ip]
+#   --awb  learned auto white balance on the GPU (ios-camera-awb;
+#          AWB_STRENGTH=0..1 to soften it)
+awb=
+[ "${1:-}" = "--awb" ] && { awb=1; shift; }
+host=${1:-192.168.0.66}
+url="http://$host:4747/video"
+helper=/usr/local/libexec/ios-camera-device
+W=1280 H=720
+
+# DroidCam answers "Busy" (an HTML page) for ~10 s after the previous client leaves
+i=0
+until curl -s --max-time 2 -o /dev/null -w '%{content_type}' "$url" | grep -q multipart; do
+	i=$((i + 1))
+	[ "$i" -ge 30 ] && { echo "ios-camera: no DroidCam stream at $url (app closed or busy)" >&2; exit 1; }
+	[ "$i" -eq 1 ] && echo "ios-camera: waiting for DroidCam at $url..." >&2
+	sleep 1
+done
+
+pkexec "$helper" add || exit
+trap 'pkexec "$helper" del' EXIT
+trap 'exit 130' INT TERM
+
+if [ -n "$awb" ]; then
+	# full-range JPEG -> RGB -> white balance -> limited-range YUYV
+	ffmpeg -hide_banner -loglevel warning -fflags nobuffer -flags low_delay -i "$url" \
+		-vf "scale=${W}:${H}:in_range=pc:in_color_matrix=bt601,format=rgb24" -f rawvideo - |
+		"$HOME/.local/bin/ios-camera-awb" "$W" "$H" |
+		ffmpeg -hide_banner -loglevel warning -f rawvideo -pix_fmt rgb24 -s "${W}x${H}" -r 30 -i - \
+			-vf scale=out_range=tv:out_color_matrix=bt601,format=yuyv422 -f v4l2 /dev/video10
+else
+	# DroidCam sends full-range JPEG; webcam apps read YUYV as limited range
+	ffmpeg -hide_banner -loglevel warning -fflags nobuffer -flags low_delay -i "$url" \
+		-vf scale=in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt601,format=yuyv422 \
+		-f v4l2 /dev/video10
+fi

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Blank every screen until the mouse moves or a key is pressed.
+# Everything keeps running: while blanked, noctalia's idle timers (lock,
+# suspend) are held off with caffeine, and sleep + the lid switch are
+# inhibited, so clamshell mode on one external works too.
+# Waking relies on misc.mouse_move_enables_dpms / key_press_enables_dpms in hyprland.lua.
+
+exec systemd-inhibit --what=idle:sleep:handle-lid-switch --who=noscreen \
+	--why="Screen blanked by noscreen" --mode=block bash -c '
+	noctalia msg caffeine-enable >/dev/null
+	trap "noctalia msg caffeine-disable >/dev/null" EXIT
+	sleep 0.5 # let the Enter key that launched this be released first
+	hyprctl dispatch "hl.dsp.dpms({ action = \"disable\" })" >/dev/null
+	sleep 1
+	# hold the inhibitors until any monitor is back on
+	while hyprctl monitors -j | jq -e "all(.[]; .dpmsStatus == false)" >/dev/null; do
+		sleep 1
+	done
+'

@@ -16,6 +16,15 @@ hl.layer_rule({
 	blur = true,
 })
 
+hl.layer_rule({
+	name = "noctalia",
+	match = { namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$" },
+	no_anim = true,
+	ignore_alpha = 0.5,
+	blur = true,
+	blur_popups = true,
+})
+
 hl.window_rule({
 	match = { initial_class = "mpv" },
 	float = true,
@@ -58,9 +67,16 @@ hl.window_rule({
 
 hl.window_rule({
 	match = {
-		class = "modrinth-app-wrapped|Minecraft.*",
+		class = "modrinth-app-wrapped|com.modrinth.ModrinthApp",
 	},
 	scrolling_width = 0.8,
+})
+
+hl.window_rule({
+	match = {
+		class = "Minecraft.*|com.mojang.minecraft",
+	},
+	scrolling_width = 1.0,
 })
 
 hl.window_rule({
@@ -237,9 +253,6 @@ hl.on("window.fullscreen", function(w)
 end)
 -- END TODO REPLACE
 
-
-
-
 hl.window_rule({
 	match = {
 		initial_class = "chrome-nngceckbapebfimnlniiiahkandclblb-Default",
@@ -251,13 +264,20 @@ hl.window_rule({
 })
 
 hl.window_rule({
+	name = "obsidian-persistent-size",
+	match = { initial_class = "(?i)^(obsidian|md\\.obsidian\\.Obsidian)$" },
+	persistent_size = true,
+	border_color = "rgba(100F0Fee) rgba(100F0Fee)", -- inactive colour both ways: no focus highlight
+})
+
+hl.window_rule({
 	name = "PictureInPicture",
 	match = {
 		initial_title = "(?i)^picture-in-picture$",
 	},
 	float = true,
-	pin = true,
-	move = { "monitor_w - window_w*1.05", "monitor_h - window_h*1.05" },
+	workspace = "special:pip silent",
+	render_unfocused = true,
 	persistent_size = true,
 })
 
@@ -268,7 +288,7 @@ hl.window_rule({
 	},
 	float = true,
 	pin = true,
-	size = "989 581",
+	size = "989 281",
 	move = { "20", "50" },
 })
 
@@ -295,7 +315,7 @@ hl.window_rule({
 		initial_title = "Edit|Edit Current",
 	},
 	float = 1,
-	size = "787 609",
+	size = "787 409",
 })
 
 hl.window_rule({ match = { initial_class = "fr.handbrake.ghb" }, float = true })
@@ -318,9 +338,9 @@ hl.window_rule({
 })
 
 -- SMART GAPS
-hl.workspace_rule({ workspace = "w[tv1]s[false]", gaps_out = 0, gaps_in = 0 })
+-- hl.workspace_rule({ workspace = "w[tv1]s[false]", gaps_out = 0, gaps_in = 0 })
 hl.workspace_rule({ workspace = "f[1]s[false]", gaps_out = 0, gaps_in = 0 })
-hl.window_rule({ match = { float = false, workspace = "w[tv1]s[false]" }, border_size = 0, rounding = 0 })
+-- hl.window_rule({ match = { float = false, workspace = "w[tv1]s[false]" }, border_size = 0, rounding = 0 })
 hl.window_rule({ match = { float = false, workspace = "f[1]s[false]" }, border_size = 0, rounding = 0 })
 -- float on maximized workspace
 hl.window_rule({
@@ -393,15 +413,6 @@ hl.window_rule({
 hl.window_rule({ match = { initial_title = "PT Activity" }, workspace = "special:ActivityHell" }) -- fuck packet tracer activity window
 hl.window_rule({ match = { class = "PacketTracer" }, render_unfocused = true })
 -- ^^^ Prevents lagging when main window is not on the current workspace
-
--- so the lyrics still scroll when spotify is not in view.
-hl.window_rule({
-	match = {
-		workspace = "special:spotify",
-		class = "Spotify",
-	},
-	render_unfocused = true,
-})
 
 hl.window_rule({
 	name = "border_color_rgb_fdf",
@@ -492,20 +503,13 @@ hl.window_rule({
 })
 -- If special workspace opened without any apps in; spawn the apps.
 
-hl.workspace_rule({
-	workspace = "special:scratchpad",
-	on_created_empty = 'kitty --class="kitty-spawn" -o env=KITTY_SCRATCHPAD=1 -o env=POWERLEVEL9K_INSTANT_PROMPT=off',
-})
-
-hl.workspace_rule({
-	workspace = "special:spotify",
-	on_created_empty = "uwsm-app -- com.spotify.Client.desktop",
-})
-
-hl.workspace_rule({
-	workspace = "special:discord",
-	on_created_empty = "discord",
-})
+local special = require("special")
+special.launch_when_empty(
+	"scratchpad",
+	'kitty --class="kitty-spawn" -o env=KITTY_SCRATCHPAD=1 -o env=POWERLEVEL9K_INSTANT_PROMPT=off'
+)
+special.launch_when_empty("spotify", "uwsm-app -- com.spotify.Client.desktop")
+special.launch_when_empty("discord", "discord")
 
 hl.window_rule({
 	-- Fix some dragging issues with XWayland
@@ -534,6 +538,8 @@ hl.window_rule({
 	float = true,
 	no_shadow = true,
 	render_unfocused = true,
+	size = "min(monitor_w-20,(monitor_h-80)*16/9) min(monitor_h-80,(monitor_w-20)*9/16)",
+	center = true,
 })
 
 hl.window_rule({
@@ -561,19 +567,6 @@ hl.window_rule({
 	size = "150 50",
 	rounding = 16,
 	border_size = 0,
-})
-
-hl.window_rule({
-	match = { class = "flameshot" },
-
-	no_anim = true,
-	rounding = 0,
-	border_size = 0,
-	suppress_event = "fullscreen", -- spawns floating anyway
-	float = true,
-	pin = true,
-	move = { "0", "0" },
-	size = { "monitor_w", "monitor_h" },
 })
 
 hl.window_rule({

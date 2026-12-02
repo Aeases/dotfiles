@@ -1,0 +1,21 @@
+[Unit]
+Description=Sync Do Not Disturb between noctalia and hokum
+After=graphical-session.target hokum.service
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/bin/bash -c '\
+	until n=$$(noctalia msg notification-dnd-status 2>/dev/null) && [[ $$n =~ ^(on|off)$$ ]]; do sleep 1; done; \
+	h=$$(hokum dnd 2>/dev/null); \
+	[[ $$h =~ ^(on|off)$$ && $$h != "$$n" ]] && noctalia msg notification-dnd-set "$$h" >/dev/null; \
+	last=$$h; \
+	while :; do \
+		n=$$(noctalia msg notification-dnd-status 2>/dev/null); \
+		[[ $$n =~ ^(on|off)$$ && $$n != "$$last" ]] && hokum dnd "$$n" >/dev/null && last=$$n; \
+		sleep 1; \
+	done'
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

@@ -20,5 +20,5 @@ touch "$LOCK_FILE"
 
 if [ "$ACTION" = "add" ]; then
     notify-send "Audiosource" "Now listening for audio source on phone" --icon=smartphone
-    bash ("/home/$(whoami)/.scripts/audiosource.sh run")
+    bash ("$HOME/.local/lib/scripts/audiosource.sh run")
 fi
